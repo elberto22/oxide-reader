@@ -1,6 +1,11 @@
 # Changelog
 
-## v0.1.0 (unreleased)
+## v0.1.1
+
+- Release builds fixed for Linux and macOS.
+- macOS builds are now Apple Silicon only; Intel Macs are no longer supported.
+
+## v0.1.0
 
 First version.
 

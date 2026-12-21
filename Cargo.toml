@@ -1,6 +1,6 @@
 [package]
 name = "oxide-reader"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Comic and manga reader for the desktop, written in Rust"
 license = "GPL-3.0-or-later"
