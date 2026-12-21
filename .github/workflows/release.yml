@@ -24,7 +24,8 @@ jobs:
           # 24.04, not 22.04: ort's prebuilt ONNX Runtime needs glibc 2.38+ and GCC 13's libstdc++.
           - { os: ubuntu-24.04, name: linux-x64 }
           # Apple Silicon only: ort has no prebuilt ONNX Runtime for x86_64-apple-darwin.
-          - { os: macos-14, name: macos-arm64, pdfium: mac-arm64 }
+          # macos-latest is arm64 and doesn't get retired like pinned versions (macos-14 was).
+          - { os: macos-latest, name: macos-arm64, pdfium: mac-arm64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
