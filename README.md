@@ -49,7 +49,7 @@ Get the latest version from the [Releases page](https://github.com/Elberto22/oxi
 - `setup.exe`: installer (no admin rights needed; can register `.cbz` `.cbr` `.cb7` files)
 - `portable.zip`: unzip and run; keeps its library and settings in a `data` folder next to the app
 
-###### macOS (Apple Silicon and Intel)
+###### macOS (Apple Silicon)
 - `.dmg`: drag Oxide Reader to Applications. The app is not notarized by Apple, so the first time, right-click it and choose **Open**.
 
 ###### Linux
