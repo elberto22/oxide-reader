@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Oxide Reader
+Comment=Comic and manga reader
+Exec=oxide-reader %f
+Icon=oxide-reader
+Terminal=false
+Categories=Graphics;Viewer;
+MimeType=application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cb7;application/pdf;application/epub+zip;

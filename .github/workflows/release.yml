@@ -1,0 +1,112 @@
+name: Build and release
+
+# Builds Windows (installer + portable), Linux and macOS packages.
+# Push a tag like v0.1.0 to publish them as a GitHub release; run it manually to just get the files.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Must match the pdfium-render feature in Cargo.toml (pdfium_latest = 8179).
+  PDFIUM: https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8179
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64 }
+          - { os: ubuntu-22.04, name: linux-x64 }
+          - { os: macos-14, name: macos-arm64, pdfium: mac-arm64 }
+          - { os: macos-13, name: macos-x64, pdfium: mac-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Version
+        shell: bash
+        run: echo "VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libudev-dev libssl-dev libxkbcommon-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+
+      - name: Test
+        run: cargo test --release
+
+      - name: Build
+        run: cargo build --release
+
+      # ---------- Windows: installer + portable zip ----------
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          curl -sL "$env:PDFIUM/pdfium-win-x64.tgz" -o pdfium.tgz
+          tar -xzf pdfium.tgz bin/pdfium.dll
+          Copy-Item bin/pdfium.dll target/release/
+          New-Item -ItemType Directory dist, portable | Out-Null
+          Copy-Item target/release/oxide-reader.exe, target/release/*.dll, LICENSE, README.md portable/
+          Set-Content portable/portable.txt "Oxide Reader keeps its library and settings in the 'data' folder next to this file. Delete this file to use your user profile instead."
+          Compress-Archive portable/* "dist/OxideReader-$env:VERSION-windows-x64-portable.zip"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DVersion=$env:VERSION /DSourceDir=..\..\target\release packaging\windows\oxide-reader.iss
+
+      # ---------- Linux: tar.gz ----------
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -sL "$PDFIUM/pdfium-linux-x64.tgz" | tar -xz lib/libpdfium.so
+          d="OxideReader-$VERSION-linux-x64"
+          mkdir -p "$d" dist
+          cp target/release/oxide-reader lib/libpdfium.so LICENSE README.md "$d/"
+          cp assets/icon-256.png "$d/oxide-reader.png"
+          cp packaging/linux/oxide-reader.desktop "$d/"
+          tar -czf "dist/$d.tar.gz" "$d"
+
+      # ---------- macOS: .app in a .dmg ----------
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app="Oxide Reader.app"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
+          cp target/release/oxide-reader "$app/Contents/MacOS/"
+          curl -sL "$PDFIUM/pdfium-${{ matrix.pdfium }}.tgz" | tar -xz lib/libpdfium.dylib
+          cp lib/libpdfium.dylib "$app/Contents/MacOS/"
+          sed "s/__VERSION__/$VERSION/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
+          mkdir icon.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s assets/icon.png --out "icon.iconset/icon_${s}x${s}.png" >/dev/null
+            sips -z $((s*2)) $((s*2)) assets/icon.png --out "icon.iconset/icon_${s}x${s}@2x.png" >/dev/null
+          done
+          iconutil -c icns icon.iconset -o "$app/Contents/Resources/oxide-reader.icns"
+          codesign --force --deep --sign - "$app"   # ad-hoc signature so Apple Silicon will run it
+          hdiutil create -volname "Oxide Reader" -srcfolder "$app" -ov -format UDZO "dist/OxideReader-$VERSION-${{ matrix.name }}.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OxideReader-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

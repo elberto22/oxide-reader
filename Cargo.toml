@@ -1,0 +1,35 @@
+[package]
+name = "oxide-reader"
+version = "0.1.0"
+edition = "2024"
+description = "Comic and manga reader for the desktop, written in Rust"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Elberto22/oxide-reader"
+keywords = ["comic", "manga", "reader", "cbz", "mangadex"]
+categories = ["multimedia::images", "gui"]
+
+[dependencies]
+anyhow = "1.0.105"
+dirs = "7.0.0"
+eframe = { version = "0.38.1", features = ["persistence"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "rayon"] }
+rfd = "0.18.0"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+sevenz-rust2 = "0.29.0"
+unrar = "0.5.8"
+zip = "9.10.0"
+pdfium-render = { version = "0.9.8", default-features = false, features = ["pdfium_latest", "thread_safe"] }
+ureq = { version = "3.6.0", default-features = false, features = ["json", "gzip", "native-tls"] }
+serde_json = "1.0.157"
+roxmltree = "0.21.3"
+gilrs = "0.11.2"
+ort = "2.0.0-rc.15"
+keyring = "4.2.0"
+
+# Image decoding/resizing is ~10x slower unoptimized; optimize dependencies even in debug builds.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev]
+opt-level = 1
