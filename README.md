@@ -2,6 +2,7 @@
   <img src="assets/icon-256.png" width="128" height="128" alt="Oxide Reader icon">
   <h1>Oxide Reader</h1>
   <h3>Comic and manga reader, written in Rust</h3>
+  <a href="https://oxidereader.xyz">Website</a> |
   <a href="SCREENSHOTS.md">Screenshots</a> |
   <a href="#features">Features</a> |
   <a href="CHANGELOG.md">Changelog</a> |
